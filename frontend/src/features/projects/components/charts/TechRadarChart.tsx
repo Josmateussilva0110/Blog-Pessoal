@@ -2,7 +2,7 @@ import { useState } from "react";
 import { m } from "motion/react";
 import type { TechUsage } from "@/features/projects/lib/projectStats";
 import { cn } from "@/lib/cn";
-import { EASE_OUT, inViewRepeat } from "@/lib/motion";
+import { EASE_OUT, inViewOnce } from "@/lib/motion";
 
 /** Mais eixos que isso vira um polígono ilegível */
 const MAX_AXES = 6;
@@ -81,7 +81,7 @@ export function TechRadarChart({ data, total }: TechRadarChartProps) {
           style={{ transformBox: "view-box", transformOrigin: `${CX}px ${CY}px` }}
           initial={{ scale: 0, opacity: 0 }}
           whileInView={{ scale: 1, opacity: 1 }}
-          viewport={inViewRepeat}
+          viewport={inViewOnce}
           transition={{ duration: 0.9, ease: EASE_OUT }}
         >
           <polygon

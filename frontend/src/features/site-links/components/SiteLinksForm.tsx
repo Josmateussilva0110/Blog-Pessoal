@@ -11,6 +11,7 @@ import {
 } from "@blog/shared";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { UnsavedChangesGuard } from "@/components/ui/UnsavedChangesGuard";
 import { useToast } from "@/components/ui/toast";
 import { LinkListEditor } from "@/features/site-links/components/LinkListEditor";
 import {
@@ -49,7 +50,8 @@ export function SiteLinksForm() {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    getValues,
+    formState: { errors, isDirty },
   } = useForm<UpdateSiteLinksFormInput, unknown, UpdateSiteLinksInput>({
     resolver: zodResolver(updateSiteLinksSchema),
     defaultValues: { nav: [], social: [], skill: [] },
@@ -62,6 +64,8 @@ export function SiteLinksForm() {
   async function onSubmit(values: UpdateSiteLinksInput) {
     try {
       await updateSiteLinks.mutateAsync(values);
+      // Marca como salvo já: sair da página antes da nova busca não pede confirmação
+      reset(getValues());
       toast.success("Links atualizados com sucesso.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar os links.");
@@ -119,11 +123,14 @@ export function SiteLinksForm() {
         hrefRequired={false}
       />
 
-      <div className="flex justify-end">
+      {/* Três listas longas: o salvar fica preso no rodapé da tela, sem rolar até o fim */}
+      <div className="admin-form-actions admin-form-actions-floating flex justify-end">
         <Button type="submit" size="sm" disabled={updateSiteLinks.isPending}>
           {updateSiteLinks.isPending ? "Salvando..." : "Salvar links"}
         </Button>
       </div>
+
+      <UnsavedChangesGuard when={isDirty && !updateSiteLinks.isPending} />
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { HomeProjects, Project } from "@blog/shared";
-import { AnimatePresence, m } from "motion/react";
+import { m } from "motion/react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { RevealText } from "@/components/ui/RevealText";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -94,6 +94,18 @@ export function ProjectsSection({
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const [filter, setFilter] = useState<ProjectFilterId>("spotlight");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  // O primeiro projeto aparece sem animação; só as trocas feitas pelo usuário animam
+  const [hasSwapped, setHasSwapped] = useState(false);
+
+  function selectProject(slug: string) {
+    setSelectedSlug(slug);
+    setHasSwapped(true);
+  }
+
+  function selectFilter(id: ProjectFilterId) {
+    setFilter(id);
+    setHasSwapped(true);
+  }
 
   const filters = home ? buildProjectFilters(home) : [];
   // Sem destaques cadastrados, o filtro escolhido pode não existir
@@ -132,7 +144,7 @@ export function ProjectsSection({
                   key={item.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setFilter(item.id)}
+                  onClick={() => selectFilter(item.id)}
                   className={cn(
                     "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm sm:px-3.5 font-medium text-home-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand",
                     active ? "bg-home-raised shadow-control" : "hover:bg-home-raised/50",
@@ -163,22 +175,21 @@ export function ProjectsSection({
             projects={visible}
             selectedSlug={selected?.slug}
             selectable={isDesktop}
-            onSelect={setSelectedSlug}
+            onSelect={selectProject}
           />
 
           {isDesktop && selected && (
             <div className="min-w-0 flex-1">
-              <AnimatePresence mode="wait" initial={false}>
-                <m.div
-                  key={selected.slug}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.35, ease: EASE_OUT }}
-                >
-                  <ProjectSpotlight project={selected} />
-                </m.div>
-              </AnimatePresence>
+              {/* Sem saída nem espera: o projeto anterior some na hora e o novo entra rápido.
+                  Trocar de projeto na lista é frequente, não pode atrasar o clique */}
+              <m.div
+                key={selected.slug}
+                initial={hasSwapped ? { opacity: 0, y: 6 } : false}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+              >
+                <ProjectSpotlight project={selected} />
+              </m.div>
             </div>
           )}
         </div>

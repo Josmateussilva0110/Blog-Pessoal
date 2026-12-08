@@ -2,7 +2,7 @@ import { useState } from "react";
 import { m } from "motion/react";
 import type { MonthUsage } from "@/features/projects/lib/projectStats";
 import { cn } from "@/lib/cn";
-import { EASE_OUT, inViewRepeat } from "@/lib/motion";
+import { EASE_OUT, inViewOnce } from "@/lib/motion";
 
 /** Altura da coluna mais alta, em px */
 const MAX_HEIGHT = 160;
@@ -52,7 +52,7 @@ export function ProjectsByMonthChart({ data }: { data: MonthUsage[] }) {
                   style={{ height: Math.round((count / max) * MAX_HEIGHT) }}
                   initial={{ scaleY: 0 }}
                   whileInView={{ scaleY: 1 }}
-                  viewport={inViewRepeat}
+                  viewport={inViewOnce}
                   transition={{ duration: 0.8, ease: EASE_OUT, delay: index * 0.06 }}
                 />
               </button>

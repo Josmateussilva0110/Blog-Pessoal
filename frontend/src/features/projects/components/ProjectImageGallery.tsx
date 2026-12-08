@@ -5,6 +5,7 @@ import { Image } from "@/components/ui/Image";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { cn } from "@/lib/cn";
 import { getThumbnailSrcSet, getThumbnailUrl } from "@/lib/imageUrl";
+import { prefersReducedMotion } from "@/lib/viewTransition";
 
 interface ProjectImageGalleryProps {
   images: string[];
@@ -91,7 +92,8 @@ export function ProjectImageGallery({
               "max-h-[320px] sm:max-h-[460px] md:max-h-[600px] xl:max-h-[680px]",
             )}
           />
-          <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-home-line bg-home-card/85 px-2.5 py-1 text-xs text-home-ink opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          {/* Sem mouse não há hover: no toque a dica fica sempre visível */}
+          <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-home-line bg-home-card/85 px-2.5 py-1 text-xs text-home-ink opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
             <Maximize2 className="size-3" aria-hidden />
             ampliar
           </span>
@@ -200,7 +202,11 @@ function PhoneGallery({
 
   function scrollToPhone(index: number) {
     const phones = scrollerRef.current?.querySelectorAll<HTMLElement>("[data-phone]");
-    phones?.[index]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    phones?.[index]?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "instant" : "smooth",
+      inline: "center",
+      block: "nearest",
+    });
   }
 
   return (

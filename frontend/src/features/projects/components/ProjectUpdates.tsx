@@ -7,6 +7,7 @@ import { ROUTES } from "@/config/routes";
 import { getUpdateExcerpt, isLongUpdate } from "@/features/projects/lib/projectUpdateContent";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
+import { EASE_OUT } from "@/lib/motion";
 
 export const PROJECT_UPDATES_SECTION_ID = "atualizacoes";
 
@@ -46,7 +47,7 @@ function ProjectUpdateItem({ update, projectSlug, latest }: ProjectUpdateItemPro
       initial={reducedMotion ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
+      transition={{ duration: 0.3, ease: EASE_OUT }}
     >
       {/* Marcador da linha do tempo: a mais recente fica preenchida */}
       <span

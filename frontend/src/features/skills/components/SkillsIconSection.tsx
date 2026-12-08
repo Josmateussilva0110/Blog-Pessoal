@@ -6,12 +6,13 @@ import { countTechUsage } from "@/features/projects/lib/projectStats";
 import { Image } from "@/components/ui/Image";
 import { RevealText } from "@/components/ui/RevealText";
 import { createTechResolver, getSkillIconUrl } from "@/lib/skillicons";
-import { fadeUp, inViewRepeat, staggerContainer } from "@/lib/motion";
+import { fadeUp, inViewOnce, staggerContainer } from "@/lib/motion";
 import { SECTION_IDS } from "@/config/routes";
 
 const GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2";
 const TILE_BASE_CLASS = "flex h-full flex-col items-center gap-2.5 rounded-2xl bg-home-inset px-2 pb-4 pt-4";
-const TILE_CLASS = `group ${TILE_BASE_CLASS} transition-colors duration-200 hover:bg-home-raised focus-visible:outline-2 focus-visible:outline-brand`;
+// Só o tile com link reage ao mouse: um tile sem link com hover parece clicável e não faz nada
+const TILE_LINK_CLASS = `group ${TILE_BASE_CLASS} transition-colors duration-200 hover:bg-home-raised focus-visible:outline-2 focus-visible:outline-brand`;
 const ICON_CLASS = "size-11 rounded-tile";
 /** Quantidade de tiles provisórios: perto da lista cadastrada, para a seção não mudar muito de altura */
 const SKELETON_TILE_COUNT = 15;
@@ -33,13 +34,13 @@ function SkillTile({ name, icon, href, usage }: { name: string; icon: string; hr
 
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={TILE_CLASS}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={TILE_LINK_CLASS}>
         {content}
       </a>
     );
   }
 
-  return <div className={TILE_CLASS}>{content}</div>;
+  return <div className={TILE_BASE_CLASS}>{content}</div>;
 }
 
 /** Tiles com as mesmas medidas dos reais (ícone, nome e linha de uso) enquanto a lista carrega */
@@ -101,14 +102,19 @@ export function SkillsIconSection({ projects }: { projects: Project[] }) {
           variants={staggerContainer}
           initial="hidden"
           whileInView="show"
-          viewport={inViewRepeat}
+          viewport={inViewOnce}
         >
           {skills?.map((skill) => {
             const icon = skill.icon ?? skill.label.toLowerCase();
             const count = usage.get(resolveTech(skill.label).label) ?? 0;
 
             return (
-              <m.li key={`${icon}-${skill.label}`} variants={fadeUp} whileTap={{ scale: 0.95 }}>
+              <m.li
+                key={`${icon}-${skill.label}`}
+                variants={fadeUp}
+                // Retorno de toque só onde o toque leva a algum lugar
+                whileTap={skill.href ? { scale: 0.95 } : undefined}
+              >
                 <SkillTile name={skill.label} icon={icon} href={skill.href} usage={usageLabel(count)} />
               </m.li>
             );

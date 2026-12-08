@@ -25,6 +25,16 @@ import { extractHeadings } from "@/lib/markdownHeadings";
 import { normalizeProjectPlatform, PLATFORM_KIND_LABELS } from "@/lib/projectPlatform";
 import { projectTransitionName, scrollToPageTop } from "@/lib/viewTransition";
 
+/** Volta para a lista de projetos da home (topo e fim da página) */
+function BackToProjectsLink({ onClick }: { onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
+  return (
+    <a href={ROUTES.projectsSection} onClick={onClick} className={BACK_LINK_CLASS}>
+      <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
+      Todos os projetos
+    </a>
+  );
+}
+
 export function ProjectDetailPage() {
   const { slug = "" } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -104,14 +114,7 @@ export function ProjectDetailPage() {
     >
       {/* Cabeçalho: voltar, título, ações e a faixa de dados */}
       <header className="home-card flex flex-col gap-8 p-6 sm:p-10">
-        <a
-          href={ROUTES.projectsSection}
-          onClick={handleBack}
-          className={BACK_LINK_CLASS}
-        >
-          <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
-          Todos os projetos
-        </a>
+        <BackToProjectsLink onClick={handleBack} />
 
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
           <div className="min-w-0 flex-[999_1_32rem]">
@@ -184,6 +187,8 @@ export function ProjectDetailPage() {
             </section>
           )}
           <ProjectUpdates updates={project.updates ?? []} projectSlug={project.slug} />
+          {/* Fim da leitura: o voltar do topo fica longe depois de uma documentação longa */}
+          <BackToProjectsLink onClick={handleBack} />
         </div>
 
         {/* Celular: a stack vem antes da documentação; desktop: coluna lateral com o índice fixo */}

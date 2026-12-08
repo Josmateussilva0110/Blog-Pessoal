@@ -220,27 +220,25 @@
     }
   }
 
+  /* Só transform: um filter aqui seria recalculado em todo quadro sobre o print
+     da página inteira (custo de GPU, com defeitos no Brave) */
   @keyframes ios-slide-in-left {
     from {
       transform: translate3d(-28%, 0, 0) scale(0.96);
-      filter: brightness(0.88);
     }
 
     to {
       transform: translate3d(0, 0, 0) scale(1);
-      filter: brightness(1);
     }
   }
 
   @keyframes ios-slide-out-left {
     from {
       transform: translate3d(0, 0, 0) scale(1);
-      filter: brightness(1);
     }
 
     to {
       transform: translate3d(-28%, 0, 0) scale(0.96);
-      filter: brightness(0.88);
     }
   }
 
@@ -271,15 +269,35 @@
     border-radius: 1rem;
   }
 
+  /* Sem hover: o card de número não é clicável e não deve parecer botão */
   .admin-stat {
     background: var(--color-home-card);
     border: 1px solid var(--color-home-line);
     border-radius: 1.25rem;
-    transition: border-color 0.2s;
   }
 
-  .admin-stat:hover {
-    border-color: var(--color-home-raised);
+  /* Barra de ações presa ao rodapé da tela nos formulários longos do admin.
+     Fundo opaco, sem backdrop-filter: blur recalculado a cada quadro de rolagem */
+  .admin-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--color-home-line);
+    background: var(--color-home-card);
+  }
+
+  /* Fora de um card (ex.: links): a barra vira um card próprio */
+  .admin-form-actions-floating {
+    bottom: 0.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-home-line);
+    border-radius: 1rem;
+  }
+
+  /* Campo focado pelo Tab não fica escondido atrás da barra presa no rodapé */
+  :root:has(.admin-form-actions) {
+    scroll-padding-bottom: 5rem;
   }
 
   .admin-table-row:hover {
