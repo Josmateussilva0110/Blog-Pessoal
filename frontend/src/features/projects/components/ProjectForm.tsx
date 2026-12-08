@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { UnsavedChangesGuard } from "@/components/ui/UnsavedChangesGuard";
 import { useToast } from "@/components/ui/toast";
 import { ROUTES } from "@/config/routes";
 import { ProjectContentField } from "@/features/projects/components/ProjectContentField";
@@ -41,6 +42,8 @@ export function ProjectForm({ project }: ProjectFormProps) {
   const queryClient = useQueryClient();
   const { images, resetImages, addFiles, removeImage, moveImage } = useProjectImages();
   const [slugTouched, setSlugTouched] = useState(Boolean(project));
+  // Imagens ficam fora do react-hook-form: o isDirty dele não as enxerga
+  const [imagesChanged, setImagesChanged] = useState(false);
 
   const {
     register,
@@ -49,7 +52,7 @@ export function ProjectForm({ project }: ProjectFormProps) {
     setValue,
     reset,
     control,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ProjectFormValues>({
     resolver: zodResolver(projectFormSchema),
     defaultValues: toProjectFormValues(project),
@@ -73,6 +76,7 @@ export function ProjectForm({ project }: ProjectFormProps) {
 
     reset(toProjectFormValues(project));
     resetImages(project.images);
+    setImagesChanged(false);
   }, [project, reset, resetImages]);
 
   async function onSubmit(values: ProjectFormValues) {
@@ -207,12 +211,22 @@ export function ProjectForm({ project }: ProjectFormProps) {
 
       <ProjectImagesField
         images={images}
-        onAdd={addFiles}
-        onRemove={removeImage}
-        onMove={moveImage}
+        onAdd={(files) => {
+          addFiles(files);
+          setImagesChanged(true);
+        }}
+        onRemove={(id) => {
+          removeImage(id);
+          setImagesChanged(true);
+        }}
+        onMove={(id, direction) => {
+          moveImage(id, direction);
+          setImagesChanged(true);
+        }}
       />
 
-      <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+      {/* Formulário longo: as ações ficam presas no rodapé da tela, sem rolar até o fim */}
+      <div className="admin-form-actions flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
@@ -224,6 +238,7 @@ export function ProjectForm({ project }: ProjectFormProps) {
           {isSubmitting ? "Salvando..." : project ? "Salvar alterações" : "Criar projeto"}
         </Button>
       </div>
+      <UnsavedChangesGuard when={(isDirty || imagesChanged) && !isSubmitting} />
     </form>
   );
 }

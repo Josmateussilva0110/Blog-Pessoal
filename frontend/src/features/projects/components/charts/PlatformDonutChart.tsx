@@ -3,7 +3,7 @@ import { m } from "motion/react";
 import type { ProjectPlatform } from "@blog/shared";
 import type { PlatformUsage } from "@/features/projects/lib/projectStats";
 import { cn } from "@/lib/cn";
-import { EASE_OUT, inViewRepeat } from "@/lib/motion";
+import { EASE_OUT, inViewOnce } from "@/lib/motion";
 
 const SIZE = 200;
 const CENTER = SIZE / 2;
@@ -55,7 +55,7 @@ export function PlatformDonutChart({ data, total }: { data: PlatformUsage[]; tot
             style={{ transformBox: "view-box", transformOrigin: `${CENTER}px ${CENTER}px` }}
             initial={{ rotate: -70, scale: 0.9, opacity: 0 }}
             whileInView={{ rotate: 0, scale: 1, opacity: 1 }}
-            viewport={inViewRepeat}
+            viewport={inViewOnce}
             transition={{ duration: 0.9, ease: EASE_OUT }}
           >
             {/* Começa no topo, sentido horário */}

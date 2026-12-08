@@ -3,7 +3,7 @@ import { m } from "motion/react";
 import type { TechUsage } from "@/features/projects/lib/projectStats";
 import { cn } from "@/lib/cn";
 import { getSkillIconUrl } from "@/lib/skillicons";
-import { EASE_OUT, inViewRepeat } from "@/lib/motion";
+import { EASE_OUT, inViewOnce } from "@/lib/motion";
 
 /** Mais que isso vira uma lista longa demais para o card */
 const MAX_BARS = 10;
@@ -75,7 +75,7 @@ export function TechUsageChart({ data, total }: TechUsageChartProps) {
                     style={{ width: `${(count / max) * 100}%` }}
                     initial={{ scaleX: 0 }}
                     whileInView={{ scaleX: 1 }}
-                    viewport={inViewRepeat}
+                    viewport={inViewOnce}
                     transition={{ duration: 0.8, ease: EASE_OUT, delay: index * 0.04 }}
                   />
                 </span>

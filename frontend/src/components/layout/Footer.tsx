@@ -26,14 +26,15 @@ export function Footer() {
           © {year} {SITE.author}
         </p>
         {showSocial && (
-          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <div className="flex flex-wrap justify-center gap-x-2">
             {socialLinks.map((link) => (
               <a
                 key={`${link.label}-${link.href}`}
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="capitalize transition-colors hover:text-home-ink"
+                // Área de toque de 44px: o texto pequeno sozinho é um alvo difícil no celular
+                className="inline-flex min-h-11 items-center rounded-tile px-3 capitalize transition-colors hover:text-home-ink focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {link.label}
               </a>

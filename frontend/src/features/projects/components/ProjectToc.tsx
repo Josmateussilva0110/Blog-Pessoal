@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { MarkdownHeading } from "@/lib/markdownHeadings";
 import { cn } from "@/lib/cn";
+import { prefersReducedMotion } from "@/lib/viewTransition";
 
 /** Linha de leitura: fração da altura da tela a partir do topo */
 const READING_LINE = 0.35;
@@ -90,7 +91,9 @@ export function ProjectToc({
   function handleClick(event: MouseEvent<HTMLAnchorElement>, id: string) {
     event.preventDefault();
     selectHeading(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: prefersReducedMotion() ? "instant" : "smooth", block: "start" });
   }
 
   return (

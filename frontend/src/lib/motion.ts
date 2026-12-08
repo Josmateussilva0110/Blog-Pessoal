@@ -20,8 +20,8 @@ export const staggerContainer: Variants = {
 
 export const hoverSpring: Transition = { type: "spring", stiffness: 300, damping: 24 };
 
-/** Reanima sempre que o elemento volta para a tela */
-export const inViewRepeat = { once: false, amount: 0.15 } as const;
+/** Anima só na primeira vez que o elemento entra na tela: ao rolar de volta, o conteúdo já está lá */
+export const inViewOnce = { once: true, amount: 0.15 } as const;
 
 /**
  * Ao voltar da página de um projeto para a home, o conteúdo já deve estar
@@ -34,13 +34,12 @@ export function useSkipEntrance() {
 }
 
 /**
- * Estado de entrada controlado pela visibilidade: anima sempre que o elemento
- * entra na tela e volta a esconder quando sai. Na volta de um projeto começa
- * visível e passa a reanimar assim que a transição de retorno termina.
+ * Estado de entrada controlado pela visibilidade: anima na primeira vez que o
+ * elemento entra na tela e depois fica visível. Na volta de um projeto já começa visível.
  */
 export function useInViewReveal<T extends Element>(amount = 0.15) {
   const ref = useRef<T>(null);
-  const inView = useInView(ref, { amount });
+  const inView = useInView(ref, { amount, once: true });
   const skipEntrance = useSkipEntrance();
 
   return {

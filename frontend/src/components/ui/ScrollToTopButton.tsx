@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 import { useScrollThreshold } from "@/hooks/useScrollThreshold";
 import { ChevronUp } from "lucide-react";
+import { prefersReducedMotion, scrollToPageTop } from "@/lib/viewTransition";
 
 interface ScrollToTopButtonProps {
   threshold?: number;
@@ -12,7 +13,8 @@ export function ScrollToTopButton({ threshold = 0.7 }: ScrollToTopButtonProps) {
   return (
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      // Com movimento reduzido, pula direto para o topo
+      onClick={() => scrollToPageTop(prefersReducedMotion() ? "instant" : "smooth")}
       aria-label="Voltar ao topo"
       className={cn(
         // Mesmo card translúcido da barra do topo
