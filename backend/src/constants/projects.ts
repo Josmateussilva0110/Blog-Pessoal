@@ -8,6 +8,9 @@ export const PROJECT_LIST_SELECT =
 /** Quantos projetos recentes vão para o destaque quando nenhum está marcado */
 export const HOME_RECENT_SPOTLIGHT_SIZE = 3
 
+/** Cada projeto tem no máximo uma capa */
+export const PROJECT_COVER_MAX_COUNT = 1
+
 export const PROJECT_IMAGE_MIMES = new Set([
   "image/jpeg",
   "image/jpg",

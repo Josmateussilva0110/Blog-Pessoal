@@ -28,6 +28,7 @@ export const projectSchema = z.object({
   platform: projectPlatformSchema.default("web"),
   techStack: z.array(z.string()),
   repoUrl: z.url().optional(),
+  /** Capa enviada à parte; ausente quando o projeto só tem os prints da galeria */
   coverImage: z.url().optional(),
   images: z.array(z.url()).default([]),
   markdownFiles: z.array(markdownFileSchema).default([]),
@@ -94,6 +95,8 @@ export const projectFormSchema = z.object({
   techStack: z.array(z.string()),
   repoUrl: optionalUrl.optional(),
   featured: z.boolean(),
+  /** Capa já salva que continua no projeto; capa nova vai como arquivo e ausência remove a atual */
+  coverImage: httpUrl.optional(),
   images: z.array(httpUrl),
   imageOrder: z.array(imageOrderEntrySchema).optional(),
   updatedAt: z

@@ -70,73 +70,43 @@ export function ZoomControls({
   );
 }
 
-export function ZoomableViewport({
-  zoom,
-  active,
-  children,
-}: {
-  zoom: number;
-  active: boolean;
-  children: ReactNode;
-}) {
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [baseSize, setBaseSize] = useState({ width: 0, height: 0 });
+export function ZoomableViewport({ zoom, children }: { zoom: number; children: ReactNode }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [contentHeight, setContentHeight] = useState(0);
 
+  // O scale não muda o espaço ocupado: a altura real é medida e multiplicada pelo zoom
   useLayoutEffect(() => {
-    if (!active) {
-      setBaseSize({ width: 0, height: 0 });
-      return;
-    }
-
-    const element = measureRef.current;
+    const element = contentRef.current;
     if (!element) return;
 
-    const updateSize = () => {
-      setBaseSize({
-        width: element.offsetWidth,
-        height: element.offsetHeight,
-      });
-    };
+    const updateHeight = () => setContentHeight(element.offsetHeight);
+    updateHeight();
 
-    updateSize();
-
-    const observer = new ResizeObserver(updateSize);
+    const observer = new ResizeObserver(updateHeight);
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [active, children]);
-
-  const hasSize = baseSize.width > 0 && baseSize.height > 0;
+  }, []);
 
   return (
     <div
-      className="min-h-0 flex-1 overflow-auto overscroll-contain touch-pan-x touch-pan-y [-webkit-overflow-scrolling:touch]"
+      className={cn(
+        "min-h-0 flex-1 overflow-auto overscroll-contain touch-pan-x touch-pan-y [-webkit-overflow-scrolling:touch]",
+        // Até 100% a imagem cabe na largura; com zoom a barra é necessária para arrastar com o mouse
+        zoom > 1
+          ? "[scrollbar-color:var(--color-home-raised)_transparent] [scrollbar-width:thin]"
+          : "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      )}
     >
+      {/* Larguras em %: em px ficariam desatualizadas e criariam rolagem lateral sem zoom */}
       <div
         className="relative mx-auto"
-        style={
-          hasSize
-            ? {
-                width: baseSize.width * zoom,
-                height: baseSize.height * zoom,
-                minWidth: baseSize.width,
-              }
-            : undefined
-        }
+        style={{ width: `${zoom * 100}%`, height: contentHeight * zoom }}
       >
         <div
-          ref={measureRef}
-          className={cn(hasSize ? "absolute left-0 top-0" : "w-full min-w-0 py-1")}
-          style={
-            hasSize
-              ? {
-                  width: baseSize.width,
-                  transform: `scale(${zoom})`,
-                  transformOrigin: "top left",
-                  transition: "transform 150ms ease-out",
-                }
-              : undefined
-          }
+          ref={contentRef}
+          className="absolute left-0 top-0 origin-top-left py-1 transition-transform duration-150 ease-out"
+          style={{ width: `${100 / zoom}%`, transform: `scale(${zoom})` }}
         >
           {children}
         </div>

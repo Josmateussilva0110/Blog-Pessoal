@@ -19,7 +19,7 @@ import { isSafeHref } from "@blog/shared/constants";
 import { DESKTOP_MEDIA_QUERY, SITE } from "@/config/constants";
 import { ROUTES, SECTION_IDS } from "@/config/routes";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { getProjectCover } from "@/features/projects/lib/projectCover";
+import { getProjectShareImage } from "@/features/projects/lib/projectCover";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { extractHeadings } from "@/lib/markdownHeadings";
 import { normalizeProjectPlatform, PLATFORM_KIND_LABELS } from "@/lib/projectPlatform";
@@ -53,7 +53,7 @@ export function ProjectDetailPage() {
       ? {
           title: `${project.title} — ${SITE.name}`,
           description: project.description || undefined,
-          image: getProjectCover(project)?.original,
+          image: getProjectShareImage(project),
         }
       : null,
   );

@@ -2,6 +2,11 @@ import type { Project } from "@blog/shared"
 import type { ProjectRow } from "../../types/projects/row"
 import { normalizeProjectStatus } from "./projectStatus"
 
+/** Projetos antigos gravavam o primeiro print como capa: isso não conta como capa própria */
+function toExplicitCover(coverUrl: string | null, images: string[]): string | undefined {
+  return coverUrl && !images.includes(coverUrl) ? coverUrl : undefined
+}
+
 export function mapProjectRow(row: ProjectRow): Project {
   const images = row.images ?? []
   const contentMarkdown = row.content_markdown ?? ""
@@ -16,7 +21,7 @@ export function mapProjectRow(row: ProjectRow): Project {
     platform: row.platform === "mobile" ? "mobile" : "web",
     techStack: row.tech_stack ?? [],
     repoUrl: row.repo_url ?? undefined,
-    coverImage: row.cover_image_url ?? images[0],
+    coverImage: toExplicitCover(row.cover_image_url, images),
     images,
     markdownFiles: row.markdown_files ?? [],
     featured: row.featured ?? false,

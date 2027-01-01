@@ -3,4 +3,4 @@ import type { ProjectErrorCode } from "./errorCode"
 
 export type ProjectResult<T> = ServiceResult<T, ProjectErrorCode>
 
-export type { UploadableFile } from "./upload"
+export type { ProjectUploads, UploadableFile } from "./upload"

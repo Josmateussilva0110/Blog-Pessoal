@@ -18,9 +18,11 @@ import { UnsavedChangesGuard } from "@/components/ui/UnsavedChangesGuard";
 import { useToast } from "@/components/ui/toast";
 import { ROUTES } from "@/config/routes";
 import { ProjectContentField } from "@/features/projects/components/ProjectContentField";
+import { ProjectCoverField } from "@/features/projects/components/ProjectCoverField";
 import { ProjectImagesField } from "@/features/projects/components/ProjectImagesField";
 import { TechStackField } from "@/features/projects/components/TechStackField";
 import { projectKeys } from "@/features/projects/lib/queryKeys";
+import { useProjectCover } from "@/features/projects/hooks/useProjectCover";
 import { buildImageSubmission, useProjectImages } from "@/features/projects/hooks/useProjectImages";
 import { toProjectFormValues } from "@/features/projects/lib/projectFormValues";
 import { dateInputToIso, normalizeIsoDateTime, toDateInputValue } from "@/lib/format";
@@ -41,6 +43,7 @@ export function ProjectForm({ project }: ProjectFormProps) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const { images, resetImages, addFiles, removeImage, moveImage } = useProjectImages();
+  const { cover, resetCover, selectCover, removeCover } = useProjectCover();
   const [slugTouched, setSlugTouched] = useState(Boolean(project));
   // Imagens ficam fora do react-hook-form: o isDirty dele não as enxerga
   const [imagesChanged, setImagesChanged] = useState(false);
@@ -76,8 +79,17 @@ export function ProjectForm({ project }: ProjectFormProps) {
 
     reset(toProjectFormValues(project));
     resetImages(project.images);
+    resetCover(project.coverImage);
     setImagesChanged(false);
-  }, [project, reset, resetImages]);
+  }, [project, reset, resetImages, resetCover]);
+
+  /** Executa a ação de imagem e marca o formulário como alterado */
+  function trackImageChange<Args extends unknown[]>(action: (...args: Args) => void) {
+    return (...args: Args) => {
+      action(...args);
+      setImagesChanged(true);
+    };
+  }
 
   async function onSubmit(values: ProjectFormValues) {
     const imageSubmission = buildImageSubmission(images);
@@ -86,12 +98,14 @@ export function ProjectForm({ project }: ProjectFormProps) {
       ...values,
       status: normalizeProjectStatus(values.status),
       updatedAt: normalizeIsoDateTime(values.updatedAt),
+      coverImage: cover?.isExisting ? cover.url : undefined,
       images: imageSubmission.images,
       imageOrder: imageSubmission.imageOrder,
     };
 
     try {
-      unwrap(await submitProjectForm(payload, { images: imageSubmission.files }, project?.id));
+      const files = { images: imageSubmission.files, cover: cover?.file };
+      unwrap(await submitProjectForm(payload, files, project?.id));
 
       // Inclui o projeto em edição (projectKeys.adminDetail)
       await queryClient.invalidateQueries({ queryKey: projectKeys.all });
@@ -209,20 +223,17 @@ export function ProjectForm({ project }: ProjectFormProps) {
         {...register("repoUrl")}
       />
 
+      <ProjectCoverField
+        cover={cover}
+        onSelect={trackImageChange(selectCover)}
+        onRemove={trackImageChange(removeCover)}
+      />
+
       <ProjectImagesField
         images={images}
-        onAdd={(files) => {
-          addFiles(files);
-          setImagesChanged(true);
-        }}
-        onRemove={(id) => {
-          removeImage(id);
-          setImagesChanged(true);
-        }}
-        onMove={(id, direction) => {
-          moveImage(id, direction);
-          setImagesChanged(true);
-        }}
+        onAdd={trackImageChange(addFiles)}
+        onRemove={trackImageChange(removeImage)}
+        onMove={trackImageChange(moveImage)}
       />
 
       {/* Formulário longo: as ações ficam presas no rodapé da tela, sem rolar até o fim */}
