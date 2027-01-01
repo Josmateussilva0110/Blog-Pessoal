@@ -30,6 +30,7 @@
  *   techStack: [React Native, Expo]
  *   repoUrl: https://github.com/...
  *   featured: false
+ *   cover: ./prints/capa.png         (capa 16:9 da home, caminho local, opcional)
  *   images: [./prints/home.png]      (caminhos locais, opcional)
  *   ---
  *   Conteúdo do projeto em markdown...
@@ -174,9 +175,19 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // ── Comandos ─────────────────────────────────────────────
 
+function appendImage(form: FormData, field: "images" | "cover", imagePath: string) {
+  const type = IMAGE_TYPES[extname(imagePath).toLowerCase()]
+  if (!type) fail(`Imagem com formato não aceito (use PNG, JPEG, WebP ou GIF): ${imagePath}`)
+  if (!existsSync(imagePath)) fail(`Imagem não encontrada: ${imagePath}`)
+  form.append(field, new Blob([readFileSync(imagePath)], { type }), basename(imagePath))
+}
+
 async function createProject(file: string, dryRun: boolean) {
   const { meta, body } = parseMarkdownFile(file)
   const imagePaths = asList(meta, "images").map((image) => resolve(dirname(file), image))
+
+  const cover = asString(meta, "cover")
+  const coverPath = cover ? resolve(dirname(file), cover) : undefined
 
   const parsed = projectFormSchema.safeParse({
     title: asString(meta, "title"),
@@ -196,16 +207,12 @@ async function createProject(file: string, dryRun: boolean) {
   const form = new FormData()
   form.append("data", JSON.stringify({ ...parsed.data, repoUrl: parsed.data.repoUrl ?? "" }))
 
-  for (const imagePath of imagePaths) {
-    const type = IMAGE_TYPES[extname(imagePath).toLowerCase()]
-    if (!type) fail(`Imagem com formato não aceito (use PNG, JPEG, WebP ou GIF): ${imagePath}`)
-    if (!existsSync(imagePath)) fail(`Imagem não encontrada: ${imagePath}`)
-    form.append("images", new Blob([readFileSync(imagePath)], { type }), basename(imagePath))
-  }
+  for (const imagePath of imagePaths) appendImage(form, "images", imagePath)
+  if (coverPath) appendImage(form, "cover", coverPath)
 
   if (dryRun) {
     console.log("🔎 dry-run — nada foi enviado. Projeto válido:")
-    console.log({ ...parsed.data, contentMarkdown: `${body.slice(0, 80)}…`, imagens: imagePaths })
+    console.log({ ...parsed.data, contentMarkdown: `${body.slice(0, 80)}…`, capa: coverPath, imagens: imagePaths })
     return
   }
 

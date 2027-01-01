@@ -45,5 +45,8 @@ No `draft-update`, commits `feat:`, `fix:`, `perf:` e `refactor:` viram seções
 `test`, `ci`, `build`, `style` e merges ficam de fora; o resto vai para "Outras mudanças".
 O texto sai tão bom quanto as mensagens dos commits, então revise antes de publicar.
 
+Para a capa exibida na home, use `cover: ./prints/capa.png` no frontmatter do projeto
+(16:9, de preferência 1920×1080). Sem ela, a home mostra o primeiro print de `images`.
+
 O formato dos arquivos está no topo de `backend/scripts/blog-agent.ts`.
 Os dados são validados com os mesmos schemas de `@blog/shared` antes de enviar.

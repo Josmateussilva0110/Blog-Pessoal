@@ -32,7 +32,7 @@ function ProjectsSkeleton() {
           <div key={index} className="h-16 animate-pulse rounded-[0.875rem] bg-home-inset" />
         ))}
       </div>
-      <div className="hidden h-[27.5rem] flex-1 animate-pulse rounded-[1.25rem] bg-home-inset lg:block" />
+      <div className="hidden aspect-video flex-1 animate-pulse self-start rounded-[1.25rem] bg-home-inset lg:block" />
     </div>
   );
 }

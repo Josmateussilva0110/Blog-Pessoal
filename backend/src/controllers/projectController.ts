@@ -6,7 +6,7 @@ import { PaginationQuerySchema } from "../schemas/common/pagination"
 import { ProjectPayloadSchema, ProjectSlugParamSchema } from "../schemas/projects/project"
 import { requireAuthField } from "../utils/auth/requireAuthField"
 import { setPublicCacheHeaders } from "../utils/http/httpCache"
-import { getUploadedImages } from "../utils/http/getUploadedImages"
+import { getProjectUploads } from "../utils/http/getProjectUploads"
 import { requireValidated } from "../utils/http/requireValidated"
 import { sendFailure } from "../utils/http/sendFailure"
 import { sendSuccess } from "../utils/http/sendSuccess"
@@ -79,7 +79,7 @@ class ProjectController {
     const result = await ProjectService.create(
       requireAuthField(request, "userId"),
       requireValidated(request, "body", ProjectPayloadSchema),
-      getUploadedImages(request)
+      getProjectUploads(request)
     )
 
     if (!result.status) return sendFailure(response, result.error, projectErrorHttpStatusMap)
@@ -92,7 +92,7 @@ class ProjectController {
     const result = await ProjectService.update(
       id,
       requireValidated(request, "body", ProjectPayloadSchema),
-      getUploadedImages(request)
+      getProjectUploads(request)
     )
 
     if (!result.status) return sendFailure(response, result.error, projectErrorHttpStatusMap)

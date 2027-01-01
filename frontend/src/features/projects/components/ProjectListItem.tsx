@@ -2,9 +2,9 @@ import type { Project } from "@blog/shared";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/Image";
-import { getProjectCover } from "@/features/projects/lib/projectCover";
+import { getProjectCover, getProjectScreenshot } from "@/features/projects/lib/projectCover";
 import { useProjectCardLink } from "@/features/projects/hooks/useProjectCardLink";
-import { ProjectStage, STAGE_SIZES } from "@/features/projects/components/ProjectStage";
+import { getStageSizes, ProjectStage } from "@/features/projects/components/ProjectStage";
 import { cn } from "@/lib/cn";
 import { normalizeProjectPlatform, PLATFORM_KIND_LABELS } from "@/lib/projectPlatform";
 import { ROUTES } from "@/config/routes";
@@ -16,9 +16,9 @@ const ROW_CLASS =
 const LIST_THUMB_SIZE = 44;
 
 function Thumbnail({ project }: { project: Project }) {
-  const cover = getProjectCover(project);
+  const screenshot = getProjectScreenshot(project);
 
-  if (!cover) {
+  if (!screenshot) {
     return (
       <span className="flex size-11 shrink-0 items-center justify-center rounded-tile border border-home-line bg-home-inset font-semibold text-home-muted">
         {project.title.charAt(0).toUpperCase()}
@@ -28,11 +28,11 @@ function Thumbnail({ project }: { project: Project }) {
 
   return (
     <Image
-      src={cover.thumb}
-      srcSet={cover.srcSet}
+      src={screenshot.thumb}
+      srcSet={screenshot.srcSet}
       sizes={`${LIST_THUMB_SIZE}px`}
       // Imagens antigas sem alguma miniatura caem no original em vez de quebrar
-      fallback={cover.original}
+      fallback={screenshot.original}
       alt=""
       width={LIST_THUMB_SIZE}
       height={LIST_THUMB_SIZE}
@@ -56,13 +56,13 @@ function RowText({ project, detail }: { project: Project; detail: string }) {
 }
 
 function preloadStage(project: Project) {
-  const cover = getProjectCover(project);
-  if (!cover) return;
+  const stageImage = getProjectCover(project) ?? getProjectScreenshot(project);
+  if (!stageImage) return;
   const image = new window.Image();
   // Mesmo `sizes` do palco: o navegador escolhe a mesma variante que o palco vai pedir
-  image.sizes = STAGE_SIZES[normalizeProjectPlatform(project.platform)];
-  if (cover.srcSet) image.srcset = cover.srcSet;
-  image.src = cover.thumb;
+  image.sizes = getStageSizes(project);
+  if (stageImage.srcSet) image.srcset = stageImage.srcSet;
+  image.src = stageImage.thumb;
 }
 
 interface ProjectSelectItemProps {

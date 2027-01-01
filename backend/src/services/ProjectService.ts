@@ -10,7 +10,7 @@ import type { PaginationQuery } from "../schemas/common/pagination"
 import type { ProjectPayloadDTO } from "../schemas/projects/project"
 import type { PaginatedList } from "../types/common/pagination"
 import type { CreatedId } from "../types/common/serviceResult"
-import type { ProjectResult, UploadableFile } from "../types/projects"
+import type { ProjectResult, ProjectUploads, UploadableFile } from "../types/projects"
 import { ProjectErrorCode } from "../types/projects/errorCode"
 import type { ProjectRow } from "../types/projects/row"
 import type { ProjectUpdateRow } from "../types/projectUpdates/row"
@@ -139,11 +139,11 @@ class ProjectService {
   async create(
     userId: string,
     payload: ProjectPayloadDTO,
-    imageFiles: UploadableFile[]
+    uploads: ProjectUploads
   ): Promise<ProjectResult<CreatedId>> {
     try {
       // Projeto novo ainda não tem imagens: todas devem vir como arquivo
-      const imagesResult = this.ensureKnownImageUrls(payload, [])
+      const imagesResult = this.ensureKnownImageUrls(payload, { images: [] })
       if (!imagesResult.status) return imagesResult
 
       const slugResult = await this.ensureSlugAvailable(payload.slug)
@@ -152,10 +152,8 @@ class ProjectService {
       const created = await this.insertProjectRecord(userId, payload)
       if (!created.status) return created
 
-      if (imageFiles.length > 0) {
-        const attached = await this.attachImagesToNewProject(created.data.id, payload, imageFiles)
-        if (!attached.status) return attached
-      }
+      const attached = await this.attachFilesToNewProject(created.data.id, payload, uploads)
+      if (!attached.status) return attached
 
       invalidateProjectsCache()
       return created
@@ -168,13 +166,13 @@ class ProjectService {
   async update(
     id: string,
     payload: ProjectPayloadDTO,
-    imageFiles: UploadableFile[]
+    uploads: ProjectUploads
   ): Promise<ProjectResult<CreatedId>> {
     try {
       const existing = await this.getById(id)
       if (!existing.status) return existing
 
-      const imagesResult = this.ensureKnownImageUrls(payload, existing.data.images)
+      const imagesResult = this.ensureKnownImageUrls(payload, existing.data)
       if (!imagesResult.status) return imagesResult
 
       if (existing.data.slug !== payload.slug) {
@@ -182,14 +180,22 @@ class ProjectService {
         if (!slugResult.status) return slugResult
       }
 
-      const updated = await this.updateProjectRecord(id, payload)
-      if (!updated.status) return updated
+      // Os arquivos sobem antes de gravar: se um envio falhar, o projeto continua como estava
+      const files = await this.uploadProjectFiles(id, payload, uploads)
+      if (!files.status) return files
 
-      const finalImages = await this.resolveFinalImages(id, payload, imageFiles)
-      if (!finalImages.status) return finalImages
+      const { cover, images, uploadedUrls } = files.data
+      const updated = await this.updateProjectRecord(id, { ...payload, images }, cover)
+      if (!updated.status) {
+        await this.cleanupUploadedImageUrls(uploadedUrls)
+        return updated
+      }
 
       await this.cleanupRemovedProjectAssets(
-        this.collectRemovedImagePaths(existing.data.images, finalImages.data),
+        this.collectRemovedImagePaths(
+          this.withCover(existing.data.images, existing.data.coverImage),
+          this.withCover(images, cover)
+        ),
         existing.data.markdownFiles.map((file) => file.path)
       )
 
@@ -301,14 +307,18 @@ class ProjectService {
    * imagens novas chegam como arquivo (pending). Sem isso, qualquer URL
    * externa (rastreamento) iria direto para o banco e para as páginas públicas.
    */
-  private ensureKnownImageUrls(payload: ProjectPayloadDTO, allowedUrls: string[]): ProjectResult<null> {
-    const allowed = new Set(allowedUrls)
+  private ensureKnownImageUrls(
+    payload: ProjectPayloadDTO,
+    current: Pick<Project, "images" | "coverImage">
+  ): ProjectResult<null> {
+    const allowed = new Set(current.images)
+    const isCoverKnown = !payload.coverImage || payload.coverImage === current.coverImage
     const referenced = [
       ...payload.images,
       ...(payload.imageOrder ?? []).filter((entry): entry is string => typeof entry === "string"),
     ]
 
-    if (referenced.every((url) => allowed.has(url))) return { status: true, data: null }
+    if (isCoverKnown && referenced.every((url) => allowed.has(url))) return { status: true, data: null }
 
     return {
       status: false,
@@ -316,7 +326,7 @@ class ProjectService {
     }
   }
 
-  private buildProjectFields(payload: ProjectPayloadDTO) {
+  private buildProjectFields(payload: ProjectPayloadDTO, coverUrl: string | null) {
     return {
       slug: payload.slug,
       title: payload.title,
@@ -326,7 +336,7 @@ class ProjectService {
       tech_stack: payload.techStack,
       platform: payload.platform,
       repo_url: payload.repoUrl ?? null,
-      cover_image_url: payload.images[0] ?? null,
+      cover_image_url: coverUrl,
       images: payload.images,
       markdown_files: [],
       featured: payload.featured,
@@ -337,7 +347,7 @@ class ProjectService {
     const { data, error } = await supabaseAdmin
       .from("projects")
       .insert({
-        ...this.buildProjectFields(payload),
+        ...this.buildProjectFields(payload, null),
         created_by: userId,
         ...(payload.updatedAt ? { updated_at: payload.updatedAt } : {}),
       })
@@ -356,11 +366,15 @@ class ProjectService {
     return { status: true, data: { id: data.id } }
   }
 
-  private async updateProjectRecord(id: string, payload: ProjectPayloadDTO): Promise<ProjectResult<CreatedId>> {
+  private async updateProjectRecord(
+    id: string,
+    payload: ProjectPayloadDTO,
+    coverUrl: string | null
+  ): Promise<ProjectResult<CreatedId>> {
     const { data, error } = await supabaseAdmin
       .from("projects")
       .update({
-        ...this.buildProjectFields(payload),
+        ...this.buildProjectFields(payload, coverUrl),
         updated_at: payload.updatedAt ?? new Date().toISOString(),
       })
       .eq("id", id)
@@ -379,28 +393,84 @@ class ProjectService {
     return { status: true, data: { id: data.id } }
   }
 
-  /** Projeto recém-criado: se o envio das imagens falhar, o projeto é desfeito */
-  private async attachImagesToNewProject(
+  /** Projeto recém-criado: se o envio da capa ou das imagens falhar, o projeto é desfeito */
+  private async attachFilesToNewProject(
     projectId: string,
     payload: ProjectPayloadDTO,
-    imageFiles: UploadableFile[]
-  ): Promise<ProjectResult<string[]>> {
-    const attached = await this.uploadAndSaveImages(projectId, payload, imageFiles, ProjectErrorCode.PROJECT_CREATE_FAILED)
+    uploads: ProjectUploads
+  ): Promise<ProjectResult<null>> {
+    const attached = await this.saveNewProjectFiles(projectId, payload, uploads)
 
     if (!attached.status) await this.cleanupCreatedProject(projectId)
 
     return attached
   }
 
-  /** Imagens que ficam no projeto editado: as mantidas no payload mais as enviadas agora */
-  private async resolveFinalImages(
+  private async saveNewProjectFiles(
     projectId: string,
     payload: ProjectPayloadDTO,
-    imageFiles: UploadableFile[]
-  ): Promise<ProjectResult<string[]>> {
-    if (imageFiles.length === 0) return { status: true, data: payload.images }
+    uploads: ProjectUploads
+  ): Promise<ProjectResult<null>> {
+    const failureCode = ProjectErrorCode.PROJECT_CREATE_FAILED
 
-    return this.uploadAndSaveImages(projectId, payload, imageFiles, ProjectErrorCode.PROJECT_UPDATE_FAILED)
+    if (uploads.images.length > 0) {
+      const images = await this.uploadAndSaveImages(projectId, payload, uploads.images, failureCode)
+      if (!images.status) return images
+    }
+
+    if (!uploads.cover) return { status: true, data: null }
+
+    const cover = await this.resolveCover(projectId, payload, uploads.cover, failureCode)
+    if (!cover.status) return cover
+
+    return this.saveProjectFiles(projectId, { cover_image_url: cover.data }, failureCode)
+  }
+
+  /** Capa que fica no projeto: a enviada agora, a mantida no payload ou nenhuma */
+  private async resolveCover(
+    projectId: string,
+    payload: ProjectPayloadDTO,
+    coverFile: UploadableFile | undefined,
+    failureCode: ProjectErrorCode
+  ): Promise<ProjectResult<string | null>> {
+    if (!coverFile) return { status: true, data: payload.coverImage ?? null }
+
+    const uploaded = await this.safeUploadImages(projectId, [coverFile], failureCode)
+    if (!uploaded.status) return uploaded
+
+    return { status: true, data: uploaded.data[0] ?? null }
+  }
+
+  /** Envia a capa e os prints novos da edição; se um envio falhar, apaga o que já subiu */
+  private async uploadProjectFiles(
+    projectId: string,
+    payload: ProjectPayloadDTO,
+    uploads: ProjectUploads
+  ): Promise<ProjectResult<{ cover: string | null; images: string[]; uploadedUrls: string[] }>> {
+    const failureCode = ProjectErrorCode.PROJECT_UPDATE_FAILED
+
+    const cover = await this.resolveCover(projectId, payload, uploads.cover, failureCode)
+    if (!cover.status) return cover
+
+    const coverUrls = uploads.cover && cover.data ? [cover.data] : []
+    if (uploads.images.length === 0) {
+      return { status: true, data: { cover: cover.data, images: payload.images, uploadedUrls: coverUrls } }
+    }
+
+    const uploaded = await this.safeUploadImages(projectId, uploads.images, failureCode)
+    if (!uploaded.status) {
+      await this.cleanupUploadedImageUrls(coverUrls)
+      return uploaded
+    }
+
+    return {
+      status: true,
+      data: {
+        cover: cover.data,
+        images: this.resolveOrderedImages(payload, uploaded.data),
+        uploadedUrls: [...coverUrls, ...uploaded.data],
+      },
+    }
   }
 
   private async uploadAndSaveImages(
@@ -413,7 +483,7 @@ class ProjectService {
     if (!uploaded.status) return uploaded
 
     const images = this.resolveOrderedImages(payload, uploaded.data)
-    const saved = await this.saveProjectImages(projectId, images, failureCode)
+    const saved = await this.saveProjectFiles(projectId, { images }, failureCode)
 
     if (!saved.status) {
       await this.cleanupUploadedImageUrls(uploaded.data)
@@ -448,26 +518,29 @@ class ProjectService {
       .filter((url) => url.length > 0)
   }
 
-  private async saveProjectImages(
+  private async saveProjectFiles(
     projectId: string,
-    images: string[],
+    fields: Partial<Pick<ProjectRow, "images" | "cover_image_url">>,
     failureCode: ProjectErrorCode
   ): Promise<ProjectResult<null>> {
     const { error } = await supabaseAdmin
       .from("projects")
       .update({
-        cover_image_url: images[0] ?? null,
-        images,
+        ...fields,
         updated_at: new Date().toISOString(),
       })
       .eq("id", projectId)
 
     if (error) {
-      console.error("[ProjectService.saveProjectImages]", error)
+      console.error("[ProjectService.saveProjectFiles]", error)
       return { status: false, error: { code: failureCode } }
     }
 
     return { status: true, data: null }
+  }
+
+  private withCover(images: string[], cover: string | null | undefined): string[] {
+    return cover ? [...images, cover] : images
   }
 
   private collectRemovedImagePaths(existingUrls: string[], keptUrls: string[]): string[] {
@@ -497,6 +570,9 @@ class ProjectService {
     if (error) {
       console.error("[ProjectService.cleanupCreatedProject]", error)
     }
+
+    // Prints enviados antes da falha não podem ficar no bucket público sem projeto
+    await removeProjectStorage(projectId)
   }
 
   private async cleanupUploadedImageUrls(urls: string[]): Promise<void> {

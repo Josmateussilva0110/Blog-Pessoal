@@ -130,7 +130,7 @@ export function LightboxShell({
           />
         </div>
 
-        <ZoomableViewport zoom={zoom} active>
+        <ZoomableViewport zoom={zoom}>
           {children}
         </ZoomableViewport>
       </div>

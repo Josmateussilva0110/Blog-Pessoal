@@ -1,9 +1,7 @@
 import type { Project } from "@blog/shared";
 import { getThumbnailSrcSet, getThumbnailUrl } from "@/lib/imageUrl";
 
-/** Imagem de capa usada nos cards: capa explícita ou a primeira da galeria. */
-export function getProjectCover(project: Project) {
-  const original = project.coverImage ?? project.images[0];
+function toResponsiveImage(original?: string) {
   if (!original) return undefined;
 
   return {
@@ -13,4 +11,19 @@ export function getProjectCover(project: Project) {
     /** Miniaturas e original: o navegador escolhe pela largura exibida e pela densidade da tela */
     srcSet: getThumbnailSrcSet(original),
   };
+}
+
+/** Capa 16:9 enviada no admin; ausente nos projetos que só têm prints */
+export function getProjectCover(project: Project) {
+  return toResponsiveImage(project.coverImage);
+}
+
+/** Primeiro print da galeria: usado no aparelho do palco e na miniatura da lista */
+export function getProjectScreenshot(project: Project) {
+  return toResponsiveImage(project.images[0] ?? project.coverImage);
+}
+
+/** Imagem que representa o projeto ao compartilhar o link: a capa ou o primeiro print */
+export function getProjectShareImage(project: Project) {
+  return project.coverImage ?? project.images[0];
 }

@@ -14,7 +14,7 @@ import { ProjectUpdateMeta } from "@/features/projects/components/ProjectUpdates
 import { ProjectUpdateSkeleton } from "@/features/projects/components/ProjectUpdateSkeleton";
 import { useProject } from "@/features/projects/hooks/useProjects";
 import { usePageMeta } from "@/hooks/usePageMeta";
-import { getProjectCover } from "@/features/projects/lib/projectCover";
+import { getProjectShareImage } from "@/features/projects/lib/projectCover";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { extractHeadings } from "@/lib/markdownHeadings";
@@ -80,7 +80,7 @@ export function ProjectUpdatePage() {
       ? {
           title: `${update.title} — ${project.title} — ${SITE.name}`,
           description: `Atualização de ${project.title}${update.version ? ` (${update.version})` : ""}.`,
-          image: getProjectCover(project)?.original,
+          image: getProjectShareImage(project),
         }
       : null,
   );

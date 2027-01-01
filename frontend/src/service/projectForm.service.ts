@@ -5,6 +5,7 @@ import type { ApiResponse } from "./types";
 
 type ProjectFormFiles = {
   images: File[];
+  cover?: File;
 };
 
 export async function submitProjectForm(
@@ -25,6 +26,8 @@ export async function submitProjectForm(
       for (const image of files.images) {
         formData.append("images", image);
       }
+
+      if (files.cover) formData.append("cover", files.cover);
 
       return formData;
     },

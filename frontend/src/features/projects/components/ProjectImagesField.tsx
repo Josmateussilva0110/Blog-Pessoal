@@ -29,7 +29,7 @@ type ProjectImagesFieldProps = {
   onMove: (id: string, direction: "up" | "down") => void;
 };
 
-/** Seção de imagens do formulário: upload, ordem (a primeira é a capa) e remoção */
+/** Seção de imagens do formulário: upload, ordem e remoção */
 export function ProjectImagesField({ images, onAdd, onRemove, onMove }: ProjectImagesFieldProps) {
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +67,7 @@ export function ProjectImagesField({ images, onAdd, onRemove, onMove }: ProjectI
         <p className="text-xs text-home-muted mt-1">
           Prints e capturas de tela do projeto ({IMAGE_FORMAT_LABELS}, até{" "}
           {formatMegabytes(PROJECT_IMAGE_MAX_BYTES)} cada e {PROJECT_IMAGES_MAX_COUNT} novas por
-          envio). A primeira imagem será usada como capa.
+          envio). A primeira aparece na home quando o projeto não tem capa.
         </p>
       </div>
 
